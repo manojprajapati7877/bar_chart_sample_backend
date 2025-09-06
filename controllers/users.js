@@ -2,40 +2,38 @@ const { getPool } = require('../config');
 const { successResponse, errorResponse } = require('../utils/response');
 const MESSAGES = require('../constant');
 const getUsersRegistrationDate = async (req, res) => {
-    try {
-        const pool = getPool();
+  try {
+    const pool = getPool();
 
-        if (!pool) {
-            return errorResponse(res, MESSAGES.ERROR.DB_CONNECTION, 500);
-        }
-
-        const query = `
-      SELECT DISTINCT registration_date
-      FROM Users
-      ORDER BY registration_date DESC;
-    `;
-        const result = await pool.request().query(query);
-
-        if (!result.recordset || result.recordset.length === 0) {
-            return errorResponse(res, MESSAGES.ERROR.NO_REGISTRATION_DATES, 404);
-        }
-
-        const formatted = result.recordset.map(r => ({
-            registration_date: r.registration_date
-                ? r.registration_date.toISOString().split('T')[0]
-                : null
-        }));
-
-        return successResponse(
-            res,
-            { users_registration_dates: formatted },
-            MESSAGES.SUCCESS.USERS_FETCHED
-        );
-
-    } catch (err) {
-        console.error("Error fetching users registration dates:", err.message);
-        return errorResponse(res, MESSAGES.ERROR.INTERNAL_SERVER, 500, err.message);
+    if (!pool) {
+      return errorResponse(res, MESSAGES.ERROR.DB_CONNECTION, 500);
     }
+
+    const query = `
+            SELECT DISTINCT YEAR(registration_date) AS registration_year
+            FROM Users
+            ORDER BY registration_year DESC;
+        `;
+
+    const result = await pool.request().query(query);
+
+    if (!result.recordset || result.recordset.length === 0) {
+      return errorResponse(res, MESSAGES.ERROR.NO_REGISTRATION_DATES, 404);
+    }
+    const formatted = result.recordset.map(r => ({
+      registration_year: r.registration_year
+    }));
+
+    return successResponse(
+      res,
+      { years :formatted},
+      MESSAGES.SUCCESS.USERS_FETCHED
+    );
+
+  } catch (err) {
+    console.error("Error fetching users registration years:", err.message);
+    return errorResponse(res, MESSAGES.ERROR.INTERNAL_SERVER, 500, err.message);
+  }
 };
 
 const getUserStatsByYear = async (req, res) => {
